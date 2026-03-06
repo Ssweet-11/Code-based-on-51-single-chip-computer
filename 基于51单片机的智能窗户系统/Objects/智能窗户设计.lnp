@@ -1,0 +1,10 @@
+".\Objects\STARTUP.obj",
+".\Objects\main.obj",
+".\Objects\xpt2046.obj",
+".\Objects\public.obj",
+".\Objects\LCD1602.obj",
+".\Objects\DS18B20.obj",
+".\Objects\Onewire.obj",
+".\Objects\delay.obj" 
+TO ".\Objects\智能窗户设计" 
+PRINT(".\Listings\智能窗户设计.m51") RAMSIZE(256) 

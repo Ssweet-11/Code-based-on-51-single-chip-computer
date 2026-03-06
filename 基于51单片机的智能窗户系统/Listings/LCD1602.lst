@@ -1,0 +1,173 @@
+C51 COMPILER V9.60.0.0   LCD1602                                                           06/15/2025 13:11:18 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE LCD1602
+OBJECT MODULE PLACED IN .\Objects\LCD1602.obj
+COMPILER INVOKED BY: D:\keil5\C51\BIN\C51.EXE LCD1602.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\LCD
+                    -1602.lst) TABS(2) OBJECT(.\Objects\LCD1602.obj)
+
+line level    source
+
+   1          #include  <reg52.h>
+   2          #include "LCD1602.h"
+   3          #include <intrins.h>
+   4          sbit LCD_RS=P3^5;
+   5          sbit LCD_RW=P3^6;
+   6          sbit LCD_EN=P3^4;
+   7          #define LCD_DataPort P0
+   8          void Delay1ms()   //@11.0592MHz
+   9          {
+  10   1        unsigned char i, j;
+  11   1        _nop_();
+  12   1        i = 2;
+  13   1        j = 199;
+  14   1        do
+  15   1        {
+  16   2          while (--j);
+  17   2        } while (--i);
+  18   1      }
+  19          //写指令函数
+  20          void LCD_WriteCommand(unsigned char Command)  
+  21          {
+  22   1        LCD_RS=0;   //设置 指令模式
+  23   1        LCD_RW=0;  //设置  写的模式
+  24   1        LCD_DataPort=Command; 
+  25   1        LCD_EN=1;
+  26   1        Delay1ms(); 
+  27   1        LCD_EN=0;
+  28   1        Delay1ms(); 
+  29   1      }
+  30          //写指数据函数
+  31          void LCD_WriteData(unsigned char Data)
+  32          {
+  33   1        LCD_RS=1;   //设置 数据模式
+  34   1        LCD_RW=0;  //设置  写的模式
+  35   1        LCD_DataPort=Data;  
+  36   1        LCD_EN=1;
+  37   1        Delay1ms(); 
+  38   1        LCD_EN=0;
+  39   1        Delay1ms(); 
+  40   1      }
+  41          //初始化函数
+  42          void LCD_Init()
+  43          {
+  44   1        LCD_WriteCommand(0x38); //配置八位数据接口
+  45   1        LCD_WriteCommand(0x0c); //显示开，光标关，闪烁开
+  46   1        LCD_WriteCommand(0x06); //光标加1，画面不动
+  47   1        LCD_WriteCommand(0x01); //清屏
+  48   1      }
+  49          //显示光标
+  50          void LCD_SetCursor(unsigned char Line,unsigned char Columu)
+  51          {
+  52   1        if(Line==0)
+  53   1        {
+  54   2          LCD_WriteCommand(0x80|(Columu-1));
+C51 COMPILER V9.60.0.0   LCD1602                                                           06/15/2025 13:11:18 PAGE 2   
+
+  55   2        }
+  56   1        else
+  57   1        {
+  58   2          LCD_WriteCommand(0x80|(Columu-1)+0x40);
+  59   2        }
+  60   1      }
+  61          //显示字符的函数
+  62          void LCD_Showchar(unsigned char Line,unsigned char Columu,unsigned char Char)
+  63          {
+  64   1        LCD_SetCursor(Line,Columu);
+  65   1        LCD_WriteData(Char);
+  66   1      }
+  67          //显示字符串 的函数  
+  68          void LCD_ShowStr(unsigned char Line,unsigned char Columu,unsigned char *str)
+  69          {
+  70   1         unsigned char i;
+  71   1        LCD_SetCursor(Line,Columu);
+  72   1        for(i=0;str[i]!='\0';i++)
+  73   1        {
+  74   2           LCD_WriteData(str[i]);
+  75   2        }
+  76   1      }
+  77          //显示次方的函数
+  78          int LCD_Pow(int x,int y)
+  79          {
+  80   1        unsigned char i;
+  81   1        int result=1;
+  82   1        for(i=0;i<y;i++)
+  83   1        {
+  84   2          result*=x;
+  85   2        }
+  86   1        return result;
+  87   1      }
+  88          //显示数字的函数
+  89          void LCD_ShowNum(unsigned char Line,unsigned char Columu,unsigned int Num,unsigned int Length)
+  90          {
+  91   1        unsigned int i;
+  92   1        LCD_SetCursor(Line,Columu);
+  93   1        for(i=Length;i>0;i--)
+  94   1        {
+  95   2        LCD_WriteData('0'+Num/LCD_Pow(10,i-1)%10);
+  96   2        }
+  97   1      
+  98   1      }
+  99          /*********************************************************/
+ 100          // 液晶输出数字(0-99)
+ 101          /*********************************************************/
+ 102          void LcdPrintNum(unsigned char num)
+ 103          {
+ 104   1        LCD_WriteData(num/10+48);   // 十位
+ 105   1        LCD_WriteData(num%10+48);     // 个位
+ 106   1      }
+ 107          
+ 108          /*********************************************************/
+ 109          // 液晶光标定位函数
+ 110          /*********************************************************/
+ 111          void LcdGotoXY(unsigned char line,unsigned char column)
+ 112          {
+ 113   1        // 第一行
+ 114   1        if(line==0)        
+ 115   1          LCD_WriteCommand(0x80+column); 
+ 116   1        // 第二行
+C51 COMPILER V9.60.0.0   LCD1602                                                           06/15/2025 13:11:18 PAGE 3   
+
+ 117   1        if(line==1)        
+ 118   1          LCD_WriteCommand(0x80+0x40+column); 
+ 119   1      }
+ 120          //精度转换函数
+ 121           unsigned char IntegerToStr(long dat,unsigned char *str)
+ 122           {
+ 123   1         unsigned char i=0;
+ 124   1         unsigned char len=0;
+ 125   1         unsigned char buf[6];
+ 126   1         if (dat<0)
+ 127   1         {
+ 128   2           dat=-dat;
+ 129   2         *str++='-';
+ 130   2         len++;
+ 131   2         }
+ 132   1         do 
+ 133   1         {
+ 134   2           buf[i++]=dat%10+'0';  //dat%10+0x30;  buf[0]='8',buf[1]='7',buf[2]='6'
+ 135   2          dat/=10;
+ 136   2         }
+ 137   1         while(dat>0);
+ 138   1         len+=i;
+ 139   1         while(i-->0)
+ 140   1         {
+ 141   2          *str++=buf[i];
+ 142   2         }
+ 143   1         *str='\0';
+ 144   1         return len;
+ 145   1       }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    473    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----      30
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
